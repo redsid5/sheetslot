@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@400;600&display=swap">
+<style>
+  :root { color-scheme: light; --line: #dcdcdc; --soft: #666; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #000; font: 15px/1.45 "DM Sans", system-ui, sans-serif; }
+  main { max-width: 640px; min-height: 100vh; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; justify-content: center; }
+  h1 { font: 600 20px/1.25 "DM Sans", system-ui, sans-serif; margin: 0; }
+  p { margin: 0; }
+  .soft { color: var(--soft); }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: #fff; border: 1px solid #000; border-radius: 99px; padding: 10px 22px; min-height: 44px; }
+  button:hover:not(:disabled) { background: #000; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.main { background: #000; color: #fff; }
+  button.main:hover:not(:disabled) { background: #333; }
+  button.text { align-self: flex-start; border: 0; border-radius: 0; padding: 0; color: var(--soft); }
+  button.text:hover:not(:disabled) { background: none; color: #000; text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+  .note { border: 1px solid #000; padding: 10px 14px; margin-top: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 32px; }
+
+  .types { list-style: none; margin: 32px 0 0; padding: 0; }
+  .types button { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 8px 0; }
+  .types button:hover { background: none; color: #000; }
+  .types big { font: 400 88px/1 "Sora", system-ui, sans-serif; letter-spacing: -0.06em; color: #b4b4b4; transition: color .15s, transform .15s; }
+  .types button:hover big, .types button:focus-visible big { color: #000; transform: translateX(6px); }
+  .types b { display: block; font-size: 18px; font-weight: 600; }
+
+  .days { display: flex; gap: 4px; overflow-x: auto; margin: 28px -8px 0; padding: 4px; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .days button { flex: none; width: 56px; border: 0; border-radius: 0; padding: 6px 0; line-height: 1.3; color: var(--soft); font-size: 13px; border-bottom: 2px solid transparent; }
+  .days button:hover:not(:disabled) { background: none; color: #000; }
+  .days button b { display: block; font: 400 24px/1.2 "Sora", system-ui, sans-serif; }
+  .days button[aria-pressed=true] { color: #000; border-bottom-color: #000; }
+  .days button.later { width: auto; padding: 0 16px; }
+
+  .big { font: 400 clamp(56px, 17vw, 124px)/1 "Sora", system-ui, sans-serif; letter-spacing: -0.065em; margin: 28px 0 8px -0.04em; white-space: nowrap; }
+  .dial { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dial > div:last-child { display: flex; gap: 6px; flex: none; }
+  .dial button { width: 44px; padding: 0; }
+  .big small { font-size: .26em; letter-spacing: -0.02em; margin-left: .35em; }
+  .big span { display: inline-block; }
+  .big .new { animation: drop .18s ease-out; }
+  @keyframes drop { from { transform: translateY(-.14em); opacity: .2; } }
+
+  .rule { position: relative; height: 96px; margin-top: 28px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+  .rule i { position: absolute; top: 0; width: 1px; height: 14px; background: #bdbdbd; }
+  .rule i.open { width: 2px; height: 44px; background: #000; }
+  .rule em { position: absolute; top: 72px; transform: translateX(-50%); font-style: normal; font-size: 13px; color: var(--soft); }
+  .rule .block { position: absolute; top: 0; height: 62px; background: #000; transition: left .12s ease-out; }
+  .still { pointer-events: none; height: 62px; margin-top: 24px; }
+  .zone { border: 0; background: #fff; padding: 6px 0; max-width: 100%; color: var(--soft); }
+
+  form { display: block; }
+  .letter { font: 400 clamp(22px, 5.4vw, 32px)/1.6 "Sora", system-ui, sans-serif; letter-spacing: -0.03em; margin-top: 20px; }
+  .letter p + p { margin-top: 14px; }
+  .letter input, .letter textarea { border: 0; border-bottom: 2px solid #000; border-radius: 0; background: none; padding: 0 2px; letter-spacing: inherit; line-height: 1.3; }
+  .letter input { field-sizing: content; min-width: 3ch; max-width: 100%; }
+  .letter textarea { display: block; width: 100%; field-sizing: content; min-height: 1.4em; resize: none; margin-top: 4px; }
+  .letter ::placeholder { color: #a0a0a0; opacity: 1; }
+  .letter input:focus, .letter textarea:focus { outline: 0; background: #f1f1f1; }
+  .letter .keep { white-space: nowrap; }
+  .letter .aside { font: 400 15px/1.6 "DM Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--soft); }
+  .letter .aside input { border-bottom-width: 1px; color: #000; }
+  .trap { position: absolute; left: -9999px; }
+
+  .card { border: 2px solid #000; padding: 24px; margin-top: 24px; animation: land .35s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes land { from { transform: translateY(-18px) rotate(-1.5deg); opacity: 0; } }
+  .card .name { font: 400 clamp(36px, 9vw, 60px)/1.05 "Sora", system-ui, sans-serif; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+  .card .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 24px; }
+  .card.off { opacity: .45; } .card.off .name { text-decoration: line-through; }
+  .card a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  @media (max-width: 520px) {
+    main { padding: 28px 16px 40px; }
+    .types button { grid-template-columns: 104px 1fr; } .types big { font-size: 60px; }
+    .letter .keep { white-space: normal; }
+    .zone, .letter .aside { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var BOOT = <?!= boot ?>;
+(function () {
+  var app = document.getElementById('app');
+  var state = { type: null, booking: BOOT.booking || null, moving: false, from: 0, day: null, time: null, slots: [], form: {} };
+  var guess = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  var tz = guess, request = 0, MIN = 6e4, DAY = 864e5, SPAN = 44 * DAY;
+
+  // el('p', {class: 'soft'}, 'text', child) - text is always set as text, never as HTML
+  function el(tag, props) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      var v = props[k];
+      if (k.slice(0, 2) === 'on') node.addEventListener(k.slice(2), v);
+      else if (v === true) node.setAttribute(k, '');
+      else if (v !== false && v != null) node.setAttribute(k, v);
+    });
+    [].slice.call(arguments, 2).forEach(function (c) { if (c) node.append(c); });
+    return node;
+  }
+  function show() { app.replaceChildren.apply(app, [].slice.call(arguments).filter(Boolean)); }
+  function call(name, args, done) {
+    var fail = function () { done({ ok: false, error: 'Could not reach the booking page. Check your connection and try again.' }); };
+    var run = google.script.run.withSuccessHandler(function (r) { r ? done(r) : fail(); }).withFailureHandler(fail);
+    run[name].apply(run, args);
+  }
+  function fmt(ms, opts, zone) { return new Intl.DateTimeFormat(undefined, Object.assign({ timeZone: zone || tz }, opts)).format(ms); }
+  function keyOf(ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms); }
+  function clock(ms, zone) { return fmt(ms, { hour: 'numeric', minute: '2-digit' }, zone); }
+  function dayName(ms) { return fmt(ms, { weekday: 'long', month: 'long', day: 'numeric' }); }
+  function typeOf(slug) { return BOOT.types.filter(function (t) { return t.slug === slug; })[0]; }
+  function back(text, go) { return el('button', { class: 'text', type: 'button', onclick: go }, text); }
+  function alertBox() { return el('p', { class: 'note', role: 'alert', hidden: true }); }
+  function say(box, text) { box.textContent = text; box.hidden = !text; }
+  var host = BOOT.host || 'me';
+
+  // ---- 1. What kind of meeting
+
+  function home() {
+    state.type = null;
+    if (BOOT.down) return show(el('h1', {}, 'This page is not ready yet'), el('p', {}, 'Please try again later.'));
+    var list = el('ul', { class: 'types' });
+    BOOT.types.forEach(function (t) {
+      list.append(el('li', {}, el('button', { onclick: function () { start(t); }, 'aria-label': t.title + ', ' + t.minutes + ' minutes' },
+        el('big', {}, String(t.minutes)), el('span', {}, el('b', {}, t.title), el('span', { class: 'soft' }, t.description)))));
+    });
+    show(el('h1', {}, 'How many minutes with ' + host + '?'), BOOT.intro && el('p', { class: 'soft' }, BOOT.intro),
+      BOOT.badLink && el('p', { class: 'note' }, 'That booking link is not valid. You can book a new time below.'),
+      BOOT.types.length ? list : el('p', { class: 'note' }, 'No meetings are open for booking right now.'));
+  }
+
+  // ---- 2. Slide along the day
+
+  function start(t) {
+    state.type = t; state.day = null; state.time = null; state.from = Date.now();
+    load();
+  }
+
+  function load() {
+    var id = ++request, a = state.from;
+    show(back('Back', home), el('h1', {}, 'Checking the calendar…'));
+    call('apiSlots', [state.type.slug, a, a + SPAN, state.moving ? state.booking.token : ''], function (r) {
+      if (id !== request) return;
+      state.slots = r.slots || [];
+      if (r.ok && !state.slots.length && more()) { state.from += SPAN; return load(); }
+      var keep = state.slots.indexOf(state.time) >= 0;
+      if (!keep) state.time = state.slots[0] || null;
+      state.day = state.time && keyOf(state.time);
+      pick(r.ok ? '' : r.error);
+    });
+  }
+  function more() { return state.from + SPAN < Date.now() + state.type.daysAhead * DAY; }
+
+  function pick(error) {
+    var t = state.type, days = {};
+    state.slots.forEach(function (s) { var k = keyOf(s); (days[k] = days[k] || []).push(s); });
+    var top = [
+      state.moving ? back('Keep the current time', function () { state.moving = false; manage(); }) : BOOT.types.length > 1 && back('Back', home),
+      el('h1', {}, state.moving ? 'Move your meeting with ' + host : t.title + ' with ' + host),
+      el('p', { class: 'soft' }, t.minutes + ' min' + (t.where ? ', ' + t.where : ''))
+    ];
+    if (error || !state.time) {
+      return show.apply(null, top.concat(el('p', { class: 'note', role: 'alert' }, error || 'Nothing is open right now. Please check back later.')));
+    }
+
+    var strip = el('div', { class: 'days', role: 'group', 'aria-label': 'Day' });
+    Object.keys(days).forEach(function (k) {
+      var s = days[k][0];
+      strip.append(el('button', { 'aria-pressed': String(k === state.day), 'aria-label': dayName(s), onclick: function () {
+        // keep roughly the same time of day when switching days
+        var want = minuteOf(state.time);
+        state.day = k;
+        state.time = days[k].reduce(function (a, b) { return Math.abs(minuteOf(b) - want) < Math.abs(minuteOf(a) - want) ? b : a; });
+        var x = strip.scrollLeft;
+        pick();
+        app.querySelector('.days').scrollLeft = x;
+        app.querySelector('.days [aria-pressed=true]').focus({ preventScroll: true });
+      } }, fmt(s, { weekday: 'short' }), el('b', {}, fmt(s, { day: 'numeric' })), fmt(s, { month: 'short' })));
+    });
+    if (state.from > Date.now() - 6e5 + DAY) strip.prepend(el('button', { class: 'later', onclick: function () { state.from -= SPAN; state.time = null; load(); } }, 'Earlier'));
+    if (more()) strip.append(el('button', { class: 'later', onclick: function () { state.from += SPAN; state.time = null; load(); } }, 'Later'));
+
+    var big = el('div', { class: 'big', 'aria-hidden': 'true' }), under = el('p', { class: 'soft' });
+    var error2 = alertBox(), go = el('button', { class: 'main' });
+    var ruler = makeRuler(days[state.day], t.minutes, state.time, function (s) { state.time = s; paint(); });
+
+    var step = function (by, label, sign) {
+      return el('button', { 'aria-label': label, onclick: function () {
+        ruler.dispatchEvent(new KeyboardEvent('keydown', { key: by })); } }, sign);
+    };
+    var prev = step('ArrowLeft', 'Earlier time', '←'), next = step('ArrowRight', 'Later time', '→');
+
+    function paint() {
+      var open = days[state.day], i = open.indexOf(state.time);
+      prev.disabled = i === 0; next.disabled = i === open.length - 1;
+      var s = state.time, now = clock(s), m = /^(.*\d)\s*(\D*)$/.exec(now) || [0, now, ''], old = big.dataset.t || '';
+      big.dataset.t = m[1];
+      big.replaceChildren();
+      m[1].split('').forEach(function (c, i) { big.append(el('span', { class: old && old[i] !== c ? 'new' : null }, c)); });
+      if (m[2]) big.append(el('small', {}, m[2]));
+      under.textContent = dayName(s) + ', until ' + clock(s + t.minutes * MIN) +
+        (BOOT.zone && clock(s, BOOT.zone) !== now ? '. That is ' + clock(s, BOOT.zone) + ' for ' + host + '.' : '');
+      go.textContent = (state.moving ? 'Move to ' : 'Take ') + now;
+    }
+    go.addEventListener('click', function () {
+      if (!state.moving) return letter();
+      go.disabled = true; go.textContent = 'Moving…';
+      call('apiReschedule', [state.booking.token, state.time], function (r) {
+        if (r.ok) { state.booking = r.booking; return manage('Moved'); }
+        go.disabled = false; paint(); say(error2, r.error);
+      });
+    });
+
+    var zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [];
+    [guess, tz].forEach(function (z) { if (zones.indexOf(z) < 0) zones.unshift(z); });
+    var select = el('select', { id: 'zone', class: 'zone', 'aria-label': 'Time zone', onchange: function () { tz = this.value; state.day = keyOf(state.time); pick(); } });
+    zones.forEach(function (z) { select.append(el('option', { value: z, selected: z === tz }, z.replace(/_/g, ' '))); });
+
+    show.apply(null, top.concat(strip, el('div', { class: 'dial' }, big, el('div', {}, prev, next)), under, ruler, error2, el('div', { class: 'row' }, go, select)));
+    paint();
+  }
+
+  function minuteOf(ms) {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms).split(':');
+    return +p[0] * 60 + +p[1];
+  }
+
+  /** The day as a ruler. Tall marks are open starts; the black block is the meeting. */
+  function makeRuler(slots, minutes, value, change) {
+    var first = slots[0], last = slots[slots.length - 1] + minutes * MIN;
+    var lo = first - (minuteOf(first) % 60) * MIN, hi = lo + Math.ceil((last - lo) / (60 * MIN)) * 60 * MIN;
+    while (hi - lo < 4 * 60 * MIN) hi += 60 * MIN;
+    var at = function (ms) { return (ms - lo) / (hi - lo) * 100 + '%'; };
+    var block = el('div', { class: 'block', style: 'width:' + minutes * MIN / (hi - lo) * 100 + '%' });
+    var r = el('div', { class: 'rule' + (change ? '' : ' still') });
+    var wide = hi - lo > 12 * 60 * MIN; // open times either side of midnight
+    for (var m = lo; m <= hi; m += (wide ? 60 : 15) * MIN) {
+      r.append(el('i', { style: 'left:' + at(m) }));
+      if (change && (m - lo) % ((wide ? 3 : 1) * 60 * MIN) === 0) r.append(el('em', { style: 'left:' + at(m) }, String(((minuteOf(m) / 60 + 11) % 12 + 1) | 0)));
+    }
+    if (change) slots.forEach(function (s) { r.append(el('i', { class: 'open', style: 'left:' + at(s) })); });
+    r.append(block);
+    function set(s, quiet) {
+      if (s === value && !quiet) return;
+      value = s; block.style.left = at(s);
+      if (!change) return;
+      r.setAttribute('aria-valuenow', slots.indexOf(s) + 1);
+      r.setAttribute('aria-valuetext', clock(s) + ' to ' + clock(s + minutes * MIN));
+      if (!quiet) change(s);
+    }
+    if (!change) { r.setAttribute('aria-hidden', 'true'); set(value, true); return r; }
+    Object.entries({ role: 'slider', tabindex: 0, 'aria-label': 'Start time. Use the arrow keys to move between open times.', 'aria-valuemin': 1, 'aria-valuemax': slots.length })
+      .forEach(function (a) { r.setAttribute(a[0], a[1]); });
+    function drag(e) {
+      var box = r.getBoundingClientRect(), ms = lo + (e.clientX - box.left) / box.width * (hi - lo) - (e.type === 'pointerdown' ? 0 : minutes * MIN / 2);
+      set(slots.reduce(function (a, b) { return Math.abs(b - ms) < Math.abs(a - ms) ? b : a; }));
+    }
+    r.addEventListener('pointerdown', function (e) { r.setPointerCapture(e.pointerId); drag(e); });
+    r.addEventListener('pointermove', function (e) { if (r.hasPointerCapture(e.pointerId)) drag(e); });
+    r.addEventListener('keydown', function (e) {
+      var i = slots.indexOf(value), to = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: slots.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); set(slots[Math.max(0, Math.min(slots.length - 1, to))]);
+    });
+    set(value, true);
+    return r;
+  }
+
+  // ---- 3. The letter
+
+  function letter() {
+    var t = state.type, f = state.form, s = state.time, error = alertBox();
+    var button = el('button', { class: 'main' }, 'Send and book');
+    var must = BOOT.linkedin === 'yes';
+    function field(name, label, props, tag) {
+      var input = el(tag || 'input', Object.assign({ name: name, 'aria-label': label, placeholder: label, spellcheck: 'false' }, props));
+      function fit() { // browsers without field-sizing
+        if (!CSS.supports('field-sizing', 'content')) {
+          if (tag) { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; }
+          else input.style.width = Math.max(3, (input.value || label).length + 1) + 'ch';
+        }
+      }
+      input.value = f[name] || '';
+      input.addEventListener('input', function () {
+        // A pasted profile link shrinks to the part after /in/
+        if (name === 'linkedin') { var m = /linkedin\.com\/in\/([^\/?#\s]+)/i.exec(input.value); if (m) { try { input.value = decodeURIComponent(m[1]); } catch (e) { input.value = m[1]; } } }
+        f[name] = input.value; fit();
+      });
+      fit();
+      return input;
+    }
+    var body = el('div', { class: 'letter' },
+      el('p', {}, 'Hi ' + (BOOT.host || 'there') + ', I’m ', field('name', 'your name', { required: true, maxlength: 100, autocomplete: 'name' }), '.'),
+      BOOT.linkedin !== 'no' && el('p', {}, 'You can get to know me at ', el('span', { class: 'keep' }, 'linkedin.com/in/', field('linkedin', 'you', { required: must, maxlength: 200, autocapitalize: 'none', 'aria-label': 'Your LinkedIn profile' })), '.'),
+      el('p', {}, 'Send the invite to ', field('email', 'you@gmail.com', { type: 'email', required: true, maxlength: 254, autocomplete: 'email', 'aria-label': 'Your email' }), '.'),
+      t.question && el('p', {}, t.question, field('answer', t.required ? 'Write here' : 'Write here, if you like', { required: t.required, maxlength: 1000, rows: 1, 'aria-label': t.question, spellcheck: 'true' }, 'textarea')),
+      BOOT.linkedin !== 'no' && el('p', { class: 'aside' }, 'Best post of yours to read first (optional): ', field('post', 'paste a LinkedIn post link', { maxlength: 500, inputmode: 'url' })),
+      el('div', { class: 'trap', 'aria-hidden': 'true' }, field('website', 'Leave this empty', { tabindex: '-1', autocomplete: 'off' })));
+    var form = el('form', { onsubmit: function (ev) {
+      ev.preventDefault();
+      button.disabled = true; button.textContent = 'Booking…'; say(error, '');
+      call('apiBook', [{ slug: t.slug, start: s, name: f.name, email: f.email, linkedin: f.linkedin, post: f.post, answer: f.answer, tz: tz, website: f.website || '' }], function (r) {
+        if (r.ok) { state.booking = r.booking; f.answer = f.post = ''; return manage('Booked'); }
+        button.disabled = false; button.textContent = 'Send and book'; say(error, r.error);
+      });
+    } }, body, error, el('div', { class: 'row' }, button, BOOT.linkedin !== 'no' && el('span', { class: 'soft' }, host + ' reads this before you meet.')));
+    show(back(dayName(s) + ', ' + clock(s), function () { pick(); }), form);
+    form.querySelector('input').focus();
+  }
+
+  // ---- 4. The card
+
+  function manage(title) {
+    var b = state.booking, t = typeOf(b.slug), over = b.start <= Date.now(), off = b.status !== 'Booked', error = alertBox();
+    state.moving = false;
+    var cancel = el('button', { class: 'text', onclick: function () {
+      if (cancel.dataset.sure !== '1') { cancel.dataset.sure = '1'; cancel.textContent = 'Yes, cancel this meeting'; return; }
+      cancel.disabled = true; cancel.textContent = 'Cancelling…';
+      call('apiCancel', [b.token], function (r) {
+        if (r.ok) { state.booking = r.booking; return manage(); }
+        cancel.disabled = false; cancel.textContent = 'Cancel meeting'; cancel.dataset.sure = ''; say(error, r.error);
+      });
+    } }, 'Cancel meeting');
+    var minutes = (b.end - b.start) / MIN;
+    show(el('h1', {}, off ? 'Cancelled' : title || 'Your meeting'),
+      el('p', { class: 'soft' }, off ? 'The calendar event has been removed.' : title ? 'A calendar invite is on its way to ' + b.email + '.' : over ? 'This meeting has already started.' : 'You can move or cancel it here.'),
+      el('div', { class: 'card' + (off ? ' off' : '') },
+        el('div', { class: 'name' }, b.name),
+        b.linkedin && el('a', { href: b.linkedin, target: '_blank', rel: 'noopener' }, b.linkedin.replace('https://www.', '')),
+        makeRuler([b.start], minutes, b.start),
+        el('div', { class: 'facts' },
+          el('div', {}, el('b', {}, dayName(b.start)), el('br'), clock(b.start) + ' to ' + clock(b.end), el('br'), el('span', { class: 'soft' }, tz.replace(/_/g, ' '))),
+          el('div', {}, el('b', {}, (t ? t.title : b.slug) + ' with ' + host), b.meet && !off && el('br'), b.meet && !off && el('a', { href: b.meet, target: '_blank', rel: 'noopener' }, 'Join Google Meet')))),
+      error,
+      el('div', { class: 'row' },
+        !off && !over && t && el('button', { onclick: function () { state.moving = true; start(t); } }, 'Change time'),
+        !off && !over && cancel,
+        BOOT.types.length > 0 && (off || title) && back('Book another time', function () { state.booking = null; home(); })));
+  }
+
+  if (state.booking) manage();
+  else if (typeOf(BOOT.slug)) start(typeOf(BOOT.slug));
+  else home();
+})();
+</script>
+</body>
+</html>
